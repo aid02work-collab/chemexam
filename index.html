@@ -342,54 +342,33 @@
       try {
         localStorage.setItem("chemexam_questions", JSON.stringify(QUESTIONS));
       } catch (e) {}
+      if (state.roomCode && typeof window.__saveCloudRoomConfig === "function") {
+        window.__saveCloudRoomConfig(state.roomCode, {
+          questions: QUESTIONS,
+          timerMinutes: state.timerMinutes,
+          proctoringEnabled: state.proctoringEnabled
+        });
+      }
+    }
+
+    function loadSettings() {
+      try {
+        const saved = localStorage.getItem("chemexam_settings");
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return { timerMinutes: 5, proctoringEnabled: true };
     }
 
     function loadResults() {
       try {
         const saved = localStorage.getItem("chemexam_results");
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && typeof parsed === "object") return parsed;
-        }
+        if (saved) return JSON.parse(saved);
       } catch (e) {}
       return {};
     }
 
-    function saveResults() {
-      try {
-        localStorage.setItem("chemexam_results", JSON.stringify(state.localResults));
-      } catch (e) {}
-    }
-
     let QUESTIONS = loadQuestions();
-
-    function loadSettings() {
-      try {
-        const saved = localStorage.getItem("chemexam_settings");
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && typeof parsed === "object") {
-            return {
-              timerMinutes: Math.max(1, Math.min(180, Number(parsed.timerMinutes) || 5)),
-              proctoringEnabled: parsed.proctoringEnabled !== false
-            };
-          }
-        }
-      } catch (e) {}
-      return { timerMinutes: 5, proctoringEnabled: true };
-    }
-
-    function saveSettings() {
-      try {
-        localStorage.setItem("chemexam_settings", JSON.stringify({
-          timerMinutes: state.timerMinutes,
-          proctoringEnabled: state.proctoringEnabled
-        }));
-      } catch (e) {}
-    }
-
     const initialSettings = loadSettings();
-
     const state = {
       roomCode: "",
       studentName: "",
@@ -397,9 +376,9 @@
       score: 0,
       answers: [],
       violations: 0,
-      timerMinutes: initialSettings.timerMinutes,
-      proctoringEnabled: initialSettings.proctoringEnabled,
-      timerSeconds: initialSettings.timerMinutes * 60,
+      timerMinutes: typeof initialSettings.timerMinutes === "number" ? initialSettings.timerMinutes : 5,
+      proctoringEnabled: initialSettings.proctoringEnabled !== false,
+      timerSeconds: 300,
       timerId: null,
       localResults: loadResults()
     };
@@ -417,74 +396,87 @@
       document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
       const target = document.getElementById(id);
       if (target) target.classList.add("active");
-      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function generateRoomCode() {
       return String(Math.floor(100000 + Math.random() * 900000));
     }
 
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function stopTimer() {
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+    }
+
+    function saveResults() {
+      try {
+        localStorage.setItem("chemexam_results", JSON.stringify(state.localResults));
+      } catch (e) {}
+    }
+
     function switchTeacherTab(tabId) {
       document.querySelectorAll(".teacher-tab-panel").forEach(p => p.classList.add("hidden"));
-      const target = document.getElementById(tabId);
-      if (target) target.classList.remove("hidden");
+      const panel = document.getElementById(tabId);
+      if (panel) panel.classList.remove("hidden");
 
       document.querySelectorAll(".teacher-tab").forEach(btn => {
-        const isActive = btn.getAttribute("data-tab") === tabId;
-        btn.className = isActive
-          ? "teacher-tab bg-indigo-600 text-white text-sm font-semibold px-4 py-2 rounded-xl transition"
-          : "teacher-tab bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 text-sm font-semibold px-4 py-2 rounded-xl transition";
+        if (btn.getAttribute("data-tab") === tabId) {
+          btn.className = "teacher-tab bg-indigo-600 text-white text-sm font-semibold px-4 py-2 rounded-xl transition";
+        } else {
+          btn.className = "teacher-tab bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 text-sm font-semibold px-4 py-2 rounded-xl transition";
+        }
       });
     }
 
     function renderTeacherResults() {
+      const results = (state.roomCode && state.localResults[state.roomCode]) ? state.localResults[state.roomCode] : [];
       const list = document.getElementById("teacher-results-list");
-      const countEl = document.getElementById("teacher-students-count");
+      const countBadge = document.getElementById("teacher-students-count");
       const statCount = document.getElementById("stat-students-count");
       const statAvgScore = document.getElementById("stat-avg-score");
       const statAvgPct = document.getElementById("stat-avg-pct");
       const analysisEl = document.getElementById("teacher-question-analysis");
 
-      const items = state.localResults[state.roomCode] || [];
-      if (countEl) countEl.textContent = `${items.length} чел.`;
-      if (statCount) statCount.textContent = String(items.length);
+      if (countBadge) countBadge.textContent = `${results.length} чел.`;
+      if (statCount) statCount.textContent = String(results.length);
 
-      if (items.length === 0) {
+      if (results.length === 0) {
         if (statAvgScore) statAvgScore.textContent = `0 / ${QUESTIONS.length}`;
         if (statAvgPct) statAvgPct.textContent = "0%";
         if (list) list.innerHTML = `<div class="text-sm text-slate-500 py-4 text-center">Пока никто не завершил тест. Ожидаем учеников...</div>`;
-        if (analysisEl) analysisEl.innerHTML = `Появится после того, как ученики сдадут тест.`;
+        if (analysisEl) analysisEl.textContent = "Появится после того, как ученики сдадут тест.";
         return;
       }
 
-      const sumScore = items.reduce((acc, it) => acc + it.score, 0);
-      const sumTotal = items.reduce((acc, it) => acc + it.total, 0);
-      const avgScore = (sumScore / items.length).toFixed(1);
-      const avgPct = sumTotal > 0 ? Math.round((sumScore / sumTotal) * 100) : 0;
+      const avgScore = results.reduce((sum, r) => sum + (Number(r.score) || 0), 0) / results.length;
+      const avgTotal = results.reduce((sum, r) => sum + (Number(r.total) || QUESTIONS.length), 0) / results.length || 1;
+      const avgPct = Math.round((avgScore / avgTotal) * 100);
 
-      if (statAvgScore) statAvgScore.textContent = `${avgScore} / ${QUESTIONS.length}`;
+      if (statAvgScore) statAvgScore.textContent = `${avgScore.toFixed(1)} / ${Math.round(avgTotal)}`;
       if (statAvgPct) statAvgPct.textContent = `${avgPct}%`;
 
       if (list) {
-        list.innerHTML = items.map(item => {
-          const pct = item.total > 0 ? Math.round((item.score / item.total) * 100) : 0;
-          const badgeColor = pct >= 80 ? "bg-emerald-100 text-emerald-700" : pct >= 50 ? "bg-amber-100 text-amber-700" : "bg-rose-100 text-rose-700";
-          const violCount = typeof item.violations === "number" ? item.violations : 0;
-          const violBadge = violCount > 0
-            ? `<span class="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">⚠️ Выходов: ${violCount}</span>`
-            : `<span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Без нарушений</span>`;
+        list.innerHTML = results.map(r => {
+          const violations = Number(r.violations) || 0;
+          const vBadge = violations > 0
+            ? `<span class="text-xs font-semibold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">⚠️ Выходов: ${violations}</span>`
+            : `<span class="text-xs font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">Без нарушений</span>`;
           return `
             <div class="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-slate-50 border border-slate-100">
               <div>
-                <div class="font-semibold text-slate-900 flex flex-wrap items-center gap-2">
-                  <span>${item.name}</span>
-                  ${violBadge}
-                </div>
-                <div class="text-xs text-slate-500">Сдал(а) в ${item.time}</div>
+                <div class="font-semibold text-slate-900 text-sm">${r.name || "Без имени"}</div>
+                <div class="text-xs text-slate-500">${r.time || ""}</div>
               </div>
               <div class="flex items-center gap-2">
-                <span class="text-xs font-bold px-2.5 py-1 rounded-full ${badgeColor}">${pct}%</span>
-                <span class="font-extrabold text-indigo-600 text-lg">${item.score} / ${item.total}</span>
+                ${vBadge}
+                <span class="text-sm font-extrabold text-indigo-600">${r.score} / ${r.total}</span>
               </div>
             </div>
           `;
@@ -492,25 +484,20 @@
       }
 
       if (analysisEl) {
-        analysisEl.innerHTML = QUESTIONS.map((qObj, qIdx) => {
+        analysisEl.innerHTML = QUESTIONS.map((item, qIdx) => {
           let rightCount = 0;
-          let answeredCount = 0;
-          items.forEach(it => {
-            if (Array.isArray(it.answers) && typeof it.answers[qIdx] === "number") {
-              answeredCount += 1;
-              if (it.answers[qIdx] === qObj.answer) rightCount += 1;
-            }
+          results.forEach(r => {
+            if (Array.isArray(r.answers) && r.answers[qIdx] === item.answer) rightCount += 1;
           });
-          const pct = answeredCount > 0 ? Math.round((rightCount / answeredCount) * 100) : 0;
-          const barColor = pct >= 70 ? "bg-emerald-500" : pct >= 40 ? "bg-amber-500" : "bg-rose-500";
+          const pct = Math.round((rightCount / results.length) * 100);
           return `
             <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
               <div class="flex items-center justify-between gap-2 mb-1.5">
-                <div class="font-semibold text-slate-900 text-xs sm:text-sm">${qIdx + 1}. ${qObj.q}</div>
-                <div class="text-xs font-bold text-slate-700 shrink-0">${rightCount}/${answeredCount} (${pct}%)</div>
+                <span class="font-semibold text-slate-800">${qIdx + 1}. ${item.q}</span>
+                <span class="text-xs font-bold ${pct >= 70 ? "text-emerald-600" : pct >= 40 ? "text-amber-600" : "text-rose-600"}">${pct}% (${rightCount}/${results.length})</span>
               </div>
-              <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                <div class="h-full ${barColor}" style="width: ${pct}%;"></div>
+              <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                <div class="h-full ${pct >= 70 ? "bg-emerald-500" : pct >= 40 ? "bg-amber-500" : "bg-rose-500"}" style="width: ${pct}%;"></div>
               </div>
             </div>
           `;
@@ -565,16 +552,19 @@
       });
     }
 
-    function formatTime(sec) {
-      const m = String(Math.floor(sec / 60)).padStart(2, "0");
-      const s = String(sec % 60).padStart(2, "0");
-      return `${m}:${s}`;
-    }
-
-    function stopTimer() {
-      if (state.timerId) {
-        clearInterval(state.timerId);
-        state.timerId = null;
+    function saveSettings() {
+      try {
+        localStorage.setItem("chemexam_settings", JSON.stringify({
+          timerMinutes: state.timerMinutes,
+          proctoringEnabled: state.proctoringEnabled
+        }));
+      } catch (e) {}
+      if (state.roomCode && typeof window.__saveCloudRoomConfig === "function") {
+        window.__saveCloudRoomConfig(state.roomCode, {
+          questions: QUESTIONS,
+          timerMinutes: state.timerMinutes,
+          proctoringEnabled: state.proctoringEnabled
+        });
       }
     }
 
@@ -706,27 +696,18 @@
       document.getElementById("btn-new-room").addEventListener("click", () => {
         state.roomCode = generateRoomCode();
         document.getElementById("teacher-room-code").textContent = state.roomCode;
+        if (typeof window.__saveCloudRoomConfig === "function") {
+          window.__saveCloudRoomConfig(state.roomCode, {
+            questions: QUESTIONS,
+            timerMinutes: state.timerMinutes,
+            proctoringEnabled: state.proctoringEnabled
+          });
+        }
         renderTeacherResults();
         showToast("Создана новая комната: " + state.roomCode);
       });
 
-      document.getElementById("btn-copy-code").addEventListener("click", () => {
-        const text = state.roomCode;
-        if (!text) return;
-        const temp = document.createElement("textarea");
-        temp.value = text;
-        document.body.appendChild(temp);
-        temp.select();
-        try {
-          document.execCommand("copy");
-          showToast("Код скопирован: " + text);
-        } catch (e) {
-          showToast("Не удалось скопировать, код: " + text);
-        }
-        document.body.removeChild(temp);
-      });
-
-      document.getElementById("form-student-join").addEventListener("submit", (e) => {
+      document.getElementById("form-student-join").addEventListener("submit", async (e) => {
         e.preventDefault();
         const name = document.getElementById("input-student-name").value.trim();
         const code = document.getElementById("input-room-code").value.trim();
@@ -740,6 +721,23 @@
         state.score = 0;
         state.answers = [];
         state.violations = 0;
+
+        // Подтягиваем вопросы и настройки комнаты из облака (Firebase)
+        if (typeof window.__loadCloudRoomConfig === "function") {
+          const cloudCfg = await window.__loadCloudRoomConfig(code);
+          if (cloudCfg) {
+            if (Array.isArray(cloudCfg.questions) && cloudCfg.questions.length > 0) {
+              QUESTIONS = cloudCfg.questions;
+            }
+            if (typeof cloudCfg.timerMinutes === "number" && cloudCfg.timerMinutes > 0) {
+              state.timerMinutes = cloudCfg.timerMinutes;
+            }
+            if (typeof cloudCfg.proctoringEnabled === "boolean") {
+              state.proctoringEnabled = cloudCfg.proctoringEnabled;
+            }
+          }
+        }
+
         const vBadge = document.getElementById("quiz-violations-badge");
         const pWarn = document.getElementById("proctor-warning");
         if (vBadge) vBadge.classList.add("hidden");
@@ -898,7 +896,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, onSnapshot, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyApQCJdwK_JeogLSDdSoeV3Bo86Jv5r_Fs",
@@ -927,32 +925,51 @@
 
     function watchRoom(roomCode) {
       if (!db || !currentUser || !roomCode) return;
-      if (unsubscribeRoom) {
+      if (typeof unsubscribeRoom === "function") {
         unsubscribeRoom();
         unsubscribeRoom = null;
       }
       const colRef = collection(db, "artifacts", appId, "public", "data", `room_${roomCode}`);
-      unsubscribeRoom = onSnapshot(
-        colRef,
-        (snapshot) => {
-          const items = [];
-          snapshot.forEach((docSnap) => {
-            const data = docSnap.data();
-            if (data && typeof data.score === "number") {
-              items.push(data);
-            }
-          });
-          if (items.length > 0 && typeof state !== "undefined") {
-            state.localResults[roomCode] = items;
-            if (typeof saveResults === "function") saveResults();
-            if (typeof renderTeacherResults === "function") renderTeacherResults();
-          }
-        },
-        (error) => {
-          console.error("Ошибка синхронизации комнаты:", error);
-        }
-      );
+      unsubscribeRoom = onSnapshot(colRef, (snap) => {
+        const items = [];
+        snap.forEach(d => items.push(d.data()));
+        items.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        state.localResults[roomCode] = items;
+        saveResults();
+        renderTeacherResults();
+      }, (err) => {
+        console.error("Ошибка чтения результатов комнаты:", err);
+      });
     }
+
+    window.__saveCloudRoomConfig = async function (roomCode, config) {
+      if (!db || !currentUser || !roomCode || !config) return;
+      try {
+        const ref = doc(db, "artifacts", appId, "public", "data", "rooms", `room_${roomCode}`);
+        await setDoc(ref, {
+          questions: Array.isArray(config.questions) ? config.questions : [],
+          timerMinutes: typeof config.timerMinutes === "number" ? config.timerMinutes : 5,
+          proctoringEnabled: config.proctoringEnabled !== false,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (err) {
+        console.error("Не удалось сохранить настройки комнаты в облако:", err);
+      }
+    };
+
+    window.__loadCloudRoomConfig = async function (roomCode) {
+      if (!db || !currentUser || !roomCode) return null;
+      try {
+        const ref = doc(db, "artifacts", appId, "public", "data", "rooms", `room_${roomCode}`);
+        const snap = await getDoc(ref);
+        if (snap.exists()) {
+          return snap.data();
+        }
+      } catch (err) {
+        console.error("Не удалось загрузить настройки комнаты из облака:", err);
+      }
+      return null;
+    };
 
     window.__saveCloudResult = async function (roomCode, record) {
       if (!db || !currentUser || !roomCode || !record) return;
@@ -985,6 +1002,13 @@
         // Если учитель уже открыл комнату — сразу начинаем слушать её
         if (typeof state !== "undefined" && state.roomCode) {
           watchRoom(state.roomCode);
+          if (typeof window.__saveCloudRoomConfig === "function") {
+            window.__saveCloudRoomConfig(state.roomCode, {
+              questions: QUESTIONS,
+              timerMinutes: state.timerMinutes,
+              proctoringEnabled: state.proctoringEnabled
+            });
+          }
         }
 
         // Отслеживаем создание новой комнаты и открытие панели учителя
