@@ -510,6 +510,13 @@
         state.roomCode = generateRoomCode();
       }
       document.getElementById("teacher-room-code").textContent = state.roomCode;
+      if (typeof window.__saveCloudRoomConfig === "function") {
+        window.__saveCloudRoomConfig(state.roomCode, {
+          questions: QUESTIONS,
+          timerMinutes: state.timerMinutes,
+          proctoringEnabled: state.proctoringEnabled
+        });
+      }
       renderTeacherResults();
       renderTeacherQuestions();
       showScreen("screen-teacher");
@@ -707,6 +714,35 @@
         showToast("Создана новая комната: " + state.roomCode);
       });
 
+      const btnCopyCode = document.getElementById("btn-copy-code");
+      if (btnCopyCode) {
+        btnCopyCode.addEventListener("click", async () => {
+          const code = state.roomCode || document.getElementById("teacher-room-code").textContent.trim();
+          if (!code || code === "------") {
+            showToast("Сначала создайте комнату");
+            return;
+          }
+          try {
+            if (navigator.clipboard && window.isSecureContext) {
+              await navigator.clipboard.writeText(code);
+            } else {
+              const tmp = document.createElement("textarea");
+              tmp.value = code;
+              tmp.style.position = "fixed";
+              tmp.style.opacity = "0";
+              document.body.appendChild(tmp);
+              tmp.focus();
+              tmp.select();
+              document.execCommand("copy");
+              document.body.removeChild(tmp);
+            }
+            showToast("Код скопирован: " + code);
+          } catch (err) {
+            showToast("Не удалось скопировать. Код: " + code);
+          }
+        });
+      }
+
       document.getElementById("form-student-join").addEventListener("submit", async (e) => {
         e.preventDefault();
         const name = document.getElementById("input-student-name").value.trim();
@@ -724,17 +760,19 @@
 
         // Подтягиваем вопросы и настройки комнаты из облака (Firebase)
         if (typeof window.__loadCloudRoomConfig === "function") {
+          showToast("Загружаем вопросы теста...");
           const cloudCfg = await window.__loadCloudRoomConfig(code);
-          if (cloudCfg) {
-            if (Array.isArray(cloudCfg.questions) && cloudCfg.questions.length > 0) {
-              QUESTIONS = cloudCfg.questions;
-            }
+          if (cloudCfg && Array.isArray(cloudCfg.questions) && cloudCfg.questions.length > 0) {
+            QUESTIONS = cloudCfg.questions;
             if (typeof cloudCfg.timerMinutes === "number" && cloudCfg.timerMinutes > 0) {
               state.timerMinutes = cloudCfg.timerMinutes;
             }
             if (typeof cloudCfg.proctoringEnabled === "boolean") {
               state.proctoringEnabled = cloudCfg.proctoringEnabled;
             }
+            showToast(`Загружено вопросов: ${QUESTIONS.length}`);
+          } else {
+            showToast("Комната в облаке не найдена — загружены встроенные вопросы");
           }
         }
 
@@ -1033,7 +1071,11 @@
           });
         }
       } catch (err) {
-        console.error("Ошибка подключения Firebase:", err);
+        if (err && (err.code === "auth/permission-denied-on-the-service." || String(err).includes("permission-denied"))) {
+          console.warn("Firebase ограничен по домену (работает на https://aid02work-collab.github.io/*). Включён локальный режим.");
+        } else {
+          console.error("Ошибка подключения Firebase:", err);
+        }
         setBadge("Локальный режим", false);
       }
     })();
