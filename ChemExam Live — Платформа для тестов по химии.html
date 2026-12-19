@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChemExam Live — Интерактивные тесты и экзамены по химии</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .no-select {
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+    @keyframes pulse-border {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    }
+    .cheat-pulse {
+      animation: pulse-border 1.5s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Уведомления (Toast) -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto z-[9999] flex flex-col gap-2 max-w-sm w-auto sm:w-full pointer-events-none"></div>
+
+  <!-- Модальное окно подтверждения / сообщения -->
+  <div id="modal-dialog" class="hidden fixed inset-0 z-[9990] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
+      <h3 id="modal-dialog-title" class="text-lg font-bold text-slate-900 mb-2">Сообщение</h3>
+      <p id="modal-dialog-text" class="text-sm text-slate-600 mb-5 leading-relaxed"></p>
+      <div id="modal-dialog-actions" class="flex justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН 1: ВЫБОР РОЛИ / ВХОД -->
+  <div id="screen-landing" class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
+    <div class="max-w-4xl w-full">
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold text-xs uppercase tracking-wider mb-3">
+          ChemExam Live • Система контроля знаний
+        </div>
+        <h1 class="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Интерактивный экзамен по химии</h1>
+        <p class="text-slate-600 mt-2 max-w-xl mx-auto text-sm sm:text-base">
+          Проведение тестов в реальном времени с анти-чит контролем, встроенным научным калькулятором, таблицей Менделеева и живым разбором ошибок.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+        <!-- Карточка Ученика -->
+        <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-200 p-5 sm:p-8 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-4 font-bold text-lg">
+              📘
+            </div>
+            <h2 class="text-xl font-bold text-slate-900">Я Ученик</h2>
+            <p class="text-sm text-slate-500 mt-1 mb-5">Введите код комнаты от учителя и ваше имя, чтобы начать выполнение теста.</p>
+
+            <div class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Код комнаты (6 цифр)</label>
+                <input id="student-room-input" type="text" inputmode="numeric" maxlength="6" placeholder="Например: 482910"
+                  class="w-full px-4 py-3 rounded-xl border border-slate-300 font-mono-code text-lg font-bold tracking-widest text-center uppercase focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Имя и Фамилия</label>
+                <input id="student-name-input" type="text" placeholder="Айгерим Сапарова"
+                  class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base font-medium focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition" />
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-join-student" class="mt-6 w-full py-3.5 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+            <span>Войти в экзамен</span>
+          </button>
+        </div>
+
+        <!-- Карточка Учителя -->
+        <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-200 p-5 sm:p-8 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mb-4 font-bold text-lg">
+              🖥️
+            </div>
+            <h2 class="text-xl font-bold text-slate-900">Я Учитель</h2>
+            <p class="text-sm text-slate-500 mt-1 mb-5">Загрузите тест, следите за прогрессом и нарушениями учеников в реальном времени, проведите разбор.</p>
+
+            <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-4 space-y-2.5 text-sm text-slate-700">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
+                <span>Вставка тестов из чата в 1 клик</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
+                <span>Живая таблица ответов и трекинг вкладок</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
+                <span>Встроенная таблица Менделеева и калькулятор</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
+                <span>Совместный экран разбора после теста</span>
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-open-teacher" class="mt-6 w-full py-3.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2">
+            <span>Открыть панель учителя</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-6 text-center text-xs text-slate-400">
+        Статус облачной синхронизации: <span id="auth-status-badge" class="font-semibold text-slate-600">Подключение...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН 2: ПАНЕЛЬ УЧИТЕЛЯ -->
+  <div id="screen-teacher" class="hidden flex-1 flex flex-col">
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+          <button id="btn-teacher-back" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500 transition shrink-0" title="На главную">
+            ←
+          </button>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-extrabold text-slate-900 text-base sm:text-lg">Панель Учителя</span>
+              <span id="teacher-status-pill" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Подготовка теста</span>
+            </div>
+            <p class="text-xs text-slate-500 truncate">
+              Код комнаты: <strong id="teacher-room-code-display" class="font-mono-code text-indigo-600 text-sm select-all">------</strong>
+              <button id="btn-copy-room" class="ml-1.5 text-indigo-600 hover:underline font-medium">Копировать</button>
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-start sm:justify-end">
+          <button id="btn-teacher-new-test" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">
+            + Новый тест
+          </button>
+          <button id="btn-teacher-toggle-sound" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-1.5 transition">
+            <span id="sound-icon">🔔</span>
+            <span id="sound-label">Звук: ВКЛ</span>
+          </button>
+          <button onclick="openReferenceModal()" class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs font-semibold text-indigo-700 transition">
+            🧪 Таблицы
+          </button>
+          <button id="btn-teacher-nav-setup" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white transition">1. Редактор</button>
+          <button id="btn-teacher-nav-live" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">2. Мониторинг</button>
+          <button id="btn-teacher-nav-review" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">3. Разбор</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Вкладка 1: Настройка и загрузка теста -->
+    <main id="teacher-tab-setup" class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Вставьте код теста (JSON)</h3>
+            <p class="text-xs text-slate-500">Скопируйте блок теста и вставьте ниже</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <button id="btn-clear-json-input" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 transition">Очистить</button>
+            <button id="btn-copy-prompt-template" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">📋 Шаблон</button>
+            <button id="btn-load-sample-quiz" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-xs font-semibold text-indigo-700 transition">Пример</button>
+          </div>
+        </div>
+
+        <textarea id="teacher-json-input" rows="14" class="w-full flex-1 p-3.5 sm:p-4 rounded-xl border border-slate-300 font-mono-code text-xs leading-relaxed bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none custom-scroll" placeholder="Вставьте сюда новый JSON теста..."></textarea>
+        <div id="json-parse-status" class="mt-3 text-xs font-medium text-slate-600"></div>
+      </div>
+
+      <div class="lg:col-span-5 space-y-5 sm:space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
+          <h3 class="text-base font-bold text-slate-900">Параметры экзамена</h3>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Название темы / теста</label>
+            <input id="teacher-quiz-title" type="text" value="Химия: Ерітінділер және электролиттік диссоциация"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Время на тест (минут)</label>
+              <input id="teacher-time-limit" type="number" min="1" max="180" value="15"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Режим проверки</label>
+              <select id="teacher-instant-feedback" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+                <option value="true" selected>Сразу показывать ошибку</option>
+                <option value="false">Только в конце на разборе</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100">
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Справочные таблицы для учеников</label>
+            <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-900 space-y-2">
+              <div class="flex items-start gap-2">
+                <span class="text-base">✅</span>
+                <div>
+                  <strong>Встроены таблицы (Қазақша / Русский):</strong>
+                  <p class="text-emerald-700 mt-0.5">Периодическая система, Таблица растворимости и Ряд активности металлов.</p>
+                </div>
+              </div>
+              <div class="pt-1">
+                <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-emerald-300 hover:bg-emerald-50 cursor-pointer font-semibold text-emerald-800 transition">
+                  <span>📎 Загрузить свой файл</span>
+                  <input id="teacher-custom-table-file" type="file" accept="image/*,.pdf" class="hidden" />
+                </label>
+                <span id="custom-table-filename" class="ml-2 text-slate-600 italic break-all"></span>
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-launch-exam" class="w-full py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-600/20 transition">
+            🚀 Опубликовать и открыть комнату
+          </button>
+        </div>
+
+        <div class="bg-slate-900 text-slate-200 rounded-2xl p-5 text-xs space-y-2">
+          <div class="font-bold text-white text-sm">🛡️ Активная защита экзамена</div>
+          <p class="text-slate-400 leading-relaxed">
+            Переключение вкладок, сворачивание окна и выход из полноэкранного режима фиксируются в таблице учителя в реальном времени.
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <!-- Вкладка 2: Живой мониторинг учеников -->
+    <main id="teacher-tab-live" class="hidden max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-6 space-y-5 sm:space-y-6">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4">
+          <div class="text-xs font-semibold text-slate-500">Код комнаты</div>
+          <div id="live-room-code" class="text-xl sm:text-2xl font-extrabold font-mono-code text-indigo-600 mt-1">------</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4">
+          <div class="text-xs font-semibold text-slate-500">Учеников в комнате</div>
+          <div id="live-students-count" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4">
+          <div class="text-xs font-semibold text-slate-500">Средний балл</div>
+          <div id="live-avg-score" class="text-xl sm:text-2xl font-extrabold text-emerald-600 mt-1">0%</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4">
+          <div class="text-xs font-semibold text-slate-500">Нарушения</div>
+          <div id="live-total-cheats" class="text-xl sm:text-2xl font-extrabold text-rose-600 mt-1">0</div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 id="live-quiz-title" class="font-bold text-slate-900 text-base">Название теста</h3>
+          <p class="text-xs text-slate-500">Следите за прогрессом учеников в реальном времени.</p>
+        </div>
+        <button id="btn-start-review-mode" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm shadow-md transition">
+          📊 Завершить тест и начать разбор
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-left border-collapse min-w-[640px]">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-3.5 px-4">Ученик</th>
+                <th class="py-3.5 px-4">Статус</th>
+                <th class="py-3.5 px-4">Прогресс по вопросам</th>
+                <th class="py-3.5 px-4 text-center">Баллы</th>
+                <th class="py-3.5 px-4 text-center">Выходы</th>
+              </tr>
+            </thead>
+            <tbody id="live-students-tbody" class="divide-y divide-slate-100 text-sm">
+              <tr>
+                <td colspan="5" class="py-10 text-center text-slate-400">Ожидание подключения учеников...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- Вкладка 3: Совместный разбор теста -->
+    <main id="teacher-tab-review" class="hidden max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-6 space-y-6">
+      <div class="bg-indigo-900 text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full bg-indigo-700 text-indigo-200 text-xs font-bold uppercase">Режим разбора с классом</span>
+          <h2 class="text-lg sm:text-xl font-extrabold mt-1">Разбор ошибок и итоговые результаты</h2>
+          <p class="text-xs text-indigo-200 mt-0.5">Переключайте вопросы — экраны учеников обновятся автоматически.</p>
+        </div>
+        <button id="btn-review-leaderboard-sync" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold transition">
+          🏆 Показать рейтинг всем
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Вопрос для разбора:</span>
+            <div id="review-question-pills" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div id="review-question-content" class="space-y-4"></div>
+        </div>
+
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
+          <h3 class="font-bold text-slate-900 text-base flex items-center justify-between">
+            <span>🏆 Итоги класса</span>
+            <span id="review-total-students" class="text-xs font-normal text-slate-500">0 уч.</span>
+          </h3>
+          <div id="review-leaderboard-list" class="space-y-2.5 max-h-[500px] overflow-y-auto custom-scroll"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ЭКРАН 3: РЕЖИМ УЧЕНИКА -->
+  <div id="screen-student" class="hidden flex-1 flex flex-col no-select">
+    <div id="student-cheat-overlay" class="hidden fixed inset-0 z-[9995] bg-rose-950/95 text-white flex flex-col items-center justify-center p-6 text-center">
+      <div class="w-20 h-20 rounded-full bg-rose-600 flex items-center justify-center mb-4 cheat-pulse text-3xl">⚠️</div>
+      <h2 class="text-xl sm:text-3xl font-extrabold mb-2">ЗАФИКСИРОВАН ВЫХОД СО СТРАНИЦЫ!</h2>
+      <p class="max-w-lg text-rose-200 text-sm sm:text-base mb-2">
+        Во время экзамена запрещено переключать вкладки или сворачивать браузер.
+      </p>
+      <p class="text-amber-300 font-bold text-sm mb-6">
+        Нарушений: <span id="overlay-cheat-count" class="underline text-lg">1</span>
+      </p>
+      <button id="btn-return-fullscreen" class="px-6 py-3.5 rounded-xl bg-white text-rose-900 font-extrabold text-sm sm:text-base hover:bg-rose-100 transition shadow-xl">
+        Вернуться в экзамен
+      </button>
+    </div>
+
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-5xl mx-auto px-3 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center text-sm shrink-0">🧪</div>
+          <div class="min-w-0">
+            <div class="font-bold text-slate-900 text-sm sm:text-base truncate" id="student-header-name">Ученик</div>
+            <div class="text-xs text-slate-500">Комната: <span id="student-header-room" class="font-mono-code font-bold">------</span></div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+          <button onclick="openReferenceModal()" class="px-2.5 sm:px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold text-xs sm:text-sm transition">
+            📊 Таблица
+          </button>
+          <button onclick="toggleCalculatorModal()" class="px-2.5 sm:px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-bold text-xs sm:text-sm transition">
+            🧮 Калькулятор
+          </button>
+          <div id="student-timer-box" class="px-3 py-2 rounded-xl bg-slate-900 text-white font-mono-code font-bold text-xs sm:text-sm">
+            15:00
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-3xl w-full mx-auto px-3 sm:px-4 py-5 sm:py-6 flex flex-col justify-center">
+      <div id="student-state-ready" class="bg-white rounded-3xl border border-slate-200 shadow-lg p-5 sm:p-8 text-center space-y-5">
+        <div class="w-16 h-16 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto text-3xl">🔒</div>
+        <div>
+          <h2 id="student-ready-quiz-title" class="text-xl sm:text-2xl font-extrabold text-slate-900">Экзамен по химии</h2>
+          <p class="text-sm text-slate-500 mt-1">Вопросов: <strong id="student-ready-qcount">0</strong> • Время: <strong id="student-ready-time">15</strong> мин.</p>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-left text-xs sm:text-sm text-amber-900 space-y-1.5">
+          <div class="font-bold">Правила экзамена:</div>
+          <p>• Тест откроется в полноэкранном режиме (на телефоне — на весь экран).</p>
+          <p>• Выход со страницы фиксируется и отправляется учителю.</p>
+          <p>• Используйте встроенные Таблицу и Калькулятор.</p>
+        </div>
+        <button id="btn-student-start-exam" class="w-full py-4 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm sm:text-base shadow-lg transition">
+          Начать тест
+        </button>
+      </div>
+
+      <div id="student-state-exam" class="hidden space-y-4 sm:space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-4">
+          <div class="flex-1">
+            <div class="flex justify-between text-xs font-bold text-slate-500 mb-1.5">
+              <span id="student-q-progress-text">Вопрос 1 из 5</span>
+              <span id="student-score-text" class="text-emerald-600">Баллы: 0</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div id="student-progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 20%"></div>
+            </div>
+          </div>
+          <div id="student-cheat-badge" class="hidden px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold">
+            Нарушений: 0
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-8 space-y-5">
+          <div class="flex items-start justify-between gap-3">
+            <h3 id="student-question-text" class="text-base sm:text-xl font-bold text-slate-900 leading-snug">Текст вопроса...</h3>
+            <span id="student-question-points" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold">10 б.</span>
+          </div>
+          <div id="student-options-container" class="space-y-3"></div>
+          <div id="student-feedback-box" class="hidden rounded-2xl p-4 text-sm space-y-1.5 border"></div>
+          <div class="flex justify-end pt-2">
+            <button id="btn-student-next-q" class="hidden w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition">
+              <span>Следующий вопрос →</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="student-state-finished" class="hidden bg-white rounded-3xl border border-slate-200 shadow-lg p-5 sm:p-8 text-center space-y-5">
+        <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-3xl">🎉</div>
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900">Тест завершён!</h2>
+          <p class="text-sm text-slate-500 mt-1">Ваши результаты отправлены учителю.</p>
+        </div>
+        <div class="grid grid-cols-3 gap-2 sm:gap-3 max-w-md mx-auto">
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="text-[11px] text-slate-500">Баллы</div>
+            <div id="student-final-score" class="text-xl font-extrabold text-indigo-600 mt-0.5">0</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="text-[11px] text-slate-500">Верно</div>
+            <div id="student-final-correct" class="text-xl font-extrabold text-emerald-600 mt-0.5">0/0</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="text-[11px] text-slate-500">Выходы</div>
+            <div id="student-final-cheats" class="text-xl font-extrabold text-rose-600 mt-0.5">0</div>
+          </div>
+        </div>
+        <div id="student-my-answers-summary" class="text-left max-w-lg mx-auto space-y-2 pt-2"></div>
+      </div>
+
+      <div id="student-state-review" class="hidden bg-white rounded-3xl border-2 border-indigo-500 shadow-xl p-5 sm:p-8 space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold uppercase">👨‍🏫 Разбор</span>
+          <span id="student-review-step-badge" class="text-xs font-bold text-slate-500">Вопрос 1</span>
+        </div>
+        <div id="student-review-body" class="space-y-4"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- КАЛЬКУЛЯТОР -->
+  <div id="calculator-modal" class="hidden fixed bottom-3 right-3 left-3 sm:left-auto z-[9980] sm:w-96 bg-slate-900 text-white rounded-3xl shadow-2xl border border-slate-700 overflow-hidden">
+    <div id="calc-header" class="bg-slate-800 px-4 py-3 flex items-center justify-between">
+      <span class="text-xs font-bold uppercase tracking-wider text-slate-300">🧮 Научный калькулятор</span>
+      <button onclick="toggleCalculatorModal()" class="text-slate-400 hover:text-white text-lg leading-none px-1">&times;</button>
+    </div>
+    <div class="p-4 space-y-3">
+      <div class="bg-slate-950 rounded-2xl p-3 text-right border border-slate-800">
+        <div id="calc-history" class="text-xs text-slate-400 font-mono-code h-4 overflow-hidden"></div>
+        <input id="calc-display" type="text" readonly value="0" class="w-full bg-transparent text-right font-mono-code text-2xl font-bold text-emerald-400 outline-none mt-1" />
+      </div>
+      <div class="grid grid-cols-5 gap-1.5 font-mono-code text-xs font-bold">
+        <button onclick="calcFunc('sin')" class="p-2.5 rounded-xl bg-slate-800 text-indigo-300">sin</button>
+        <button onclick="calcFunc('cos')" class="p-2.5 rounded-xl bg-slate-800 text-indigo-300">cos</button>
+        <button onclick="calcFunc('tan')" class="p-2.5 rounded-xl bg-slate-800 text-indigo-300">tan</button>
+        <button onclick="calcFunc('log')" class="p-2.5 rounded-xl bg-slate-800 text-indigo-300">log</button>
+        <button onclick="calcFunc('ln')" class="p-2.5 rounded-xl bg-slate-800 text-indigo-300">ln</button>
+        <button onclick="calcInput('(')" class="p-2.5 rounded-xl bg-slate-800 text-slate-300">(</button>
+        <button onclick="calcInput(')')" class="p-2.5 rounded-xl bg-slate-800 text-slate-300">)</button>
+        <button onclick="calcInput('^')" class="p-2.5 rounded-xl bg-slate-800 text-indigo-300">x^y</button>
+        <button onclick="calcFunc('sqrt')" class="p-2.5 rounded-xl bg-slate-800 text-indigo-300">√</button>
+        <button onclick="calcInput('e')" class="p-2.5 rounded-xl bg-slate-800 text-amber-300">EXP</button>
+        <button onclick="calcInput('7')" class="p-2.5 rounded-xl bg-slate-700 text-sm">7</button>
+        <button onclick="calcInput('8')" class="p-2.5 rounded-xl bg-slate-700 text-sm">8</button>
+        <button onclick="calcInput('9')" class="p-2.5 rounded-xl bg-slate-700 text-sm">9</button>
+        <button onclick="calcBackspace()" class="p-2.5 rounded-xl bg-rose-900/70 text-rose-200">⌫</button>
+        <button onclick="calcClear()" class="p-2.5 rounded-xl bg-rose-600 text-white">AC</button>
+        <button onclick="calcInput('4')" class="p-2.5 rounded-xl bg-slate-700 text-sm">4</button>
+        <button onclick="calcInput('5')" class="p-2.5 rounded-xl bg-slate-700 text-sm">5</button>
+        <button onclick="calcInput('6')" class="p-2.5 rounded-xl bg-slate-700 text-sm">6</button>
+        <button onclick="calcInput('*')" class="p-2.5 rounded-xl bg-slate-800 text-amber-400 text-sm">×</button>
+        <button onclick="calcInput('/')" class="p-2.5 rounded-xl bg-slate-800 text-amber-400 text-sm">÷</button>
+        <button onclick="calcInput('1')" class="p-2.5 rounded-xl bg-slate-700 text-sm">1</button>
+        <button onclick="calcInput('2')" class="p-2.5 rounded-xl bg-slate-700 text-sm">2</button>
+        <button onclick="calcInput('3')" class="p-2.5 rounded-xl bg-slate-700 text-sm">3</button>
+        <button onclick="calcInput('+')" class="p-2.5 rounded-xl bg-slate-800 text-amber-400 text-sm">+</button>
+        <button onclick="calcInput('-')" class="p-2.5 rounded-xl bg-slate-800 text-amber-400 text-sm">−</button>
+        <button onclick="calcInput('0')" class="p-2.5 rounded-xl bg-slate-700 text-sm">0</button>
+        <button onclick="calcInput('.')" class="p-2.5 rounded-xl bg-slate-700 text-sm">.</button>
+        <button onclick="calcInput('3.14159265')" class="p-2.5 rounded-xl bg-slate-800 text-indigo-300">π</button>
+        <button onclick="calcEvaluate()" class="col-span-2 p-2.5 rounded-xl bg-emerald-600 text-white text-sm font-extrabold">=</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- СПРАВОЧНИК -->
+  <div id="reference-modal" class="hidden fixed inset-0 z-[9985] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-6xl h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="switchRefTab('periodic')" id="ref-tab-btn-periodic" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white">Менделеев</button>
+          <button onclick="switchRefTab('solubility')" id="ref-tab-btn-solubility" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">Растворимость</button>
+          <button onclick="switchRefTab('custom')" id="ref-tab-btn-custom" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-700 text-white">Файл учителя</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="zoomRefTable(-0.1)" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold">−</button>
+          <span id="ref-zoom-label" class="text-xs font-mono-code w-11 text-center">100%</span>
+          <button onclick="zoomRefTable(0.1)" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold">+</button>
+          <button onclick="closeReferenceModal()" class="ml-1 px-3 py-1.5 rounded-xl bg-rose-600 text-xs font-bold">✕</button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-auto custom-scroll p-4 bg-slate-50">
+        <div id="ref-zoom-wrapper" style="transform-origin: top left; transform: scale(1);">
+          <div id="ref-content-periodic" class="space-y-4">
+            <div id="periodic-table-grid" class="min-w-[920px]"></div>
+          </div>
+          <div id="ref-content-solubility" class="hidden space-y-3">
+            <div id="solubility-table-container" class="min-w-[920px]"></div>
+          </div>
+          <div id="ref-content-custom" class="hidden w-full h-full flex items-center justify-center">
+            <div id="custom-file-viewer" class="w-full flex justify-center"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const USER_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyApQCJdwK_JeogLSDdSoeV3Bo86Jv5r_Fs",
+      authDomain: "chemexam-9ceee.firebaseapp.com",
+      projectId: "chemexam-9ceee",
+      storageBucket: "chemexam-9ceee.firebasestorage.app",
+      messagingSenderId: "399353291823",
+      appId: "1:399353291823:web:22b9adc4ff1104ab0852da",
+      measurementId: "G-JJF8KHB589"
+    };
+
+    const appId = 'chemexam-live-app';
+    let db = null;
+    let useCloudDb = false;
+
+    async function initFirebase() {
+      const badge = document.getElementById('auth-status-badge');
+      try {
+        const app = initializeApp(USER_FIREBASE_CONFIG);
+        const auth = getAuth(app);
+        db = getFirestore(app);
+        await signInAnonymously(auth);
+        useCloudDb = true;
+        if (badge) {
+          badge.textContent = 'Облако подключено (Real-time)';
+          badge.className = 'font-semibold text-emerald-600';
+        }
+      } catch (err) {
+        useCloudDb = false;
+        if (badge) {
+          badge.textContent = 'Локальный режим';
+          badge.className = 'font-semibold text-amber-600';
+        }
+      }
+    }
+
+    const SAMPLE_QUIZ = {
+      title: "Химия: Ерітінділер және электролиттік диссоциация",
+      timeLimitMinutes: 15,
+      questions: [
+        {
+          question: "Күшті электролиттер қатарын көрсетіңіз:",
+          options: ["HCl, NaOH, NaCl", "H2CO3, NH4OH, H2O", "CH3COOH, Cu(OH)2, BaSO4", "H2S, H2SiO3, AgCl"],
+          correctIndex: 0,
+          points: 10,
+          explanation: "HCl, NaOH и NaCl в водном растворе диссоциируют практически полностью."
+        }
+      ]
+    };
+
+    const state = {
+      role: null,
+      roomCode: '',
+      quizData: null,
+      studentId: '',
+      studentName: '',
+      studentStarted: false,
+      studentFinished: false,
+      studentScore: 0,
+      studentAnswers: {},
+      currentQIndex: 0,
+      cheatCount: 0,
+      secondsRemaining: 900,
+      timerInterval: null,
+      reviewQuestionIndex: -1,
+      soundEnabled: true,
+      studentsMap: {},
+      prevCheatCounts: {},
+      unsubStudents: null,
+      unsubRoom: null
+    };
+
+    function showScreen(id) {
+      ['screen-landing', 'screen-teacher', 'screen-student'].forEach(s => document.getElementById(s).classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toast-container');
+      const colors = { success: 'bg-emerald-600', error: 'bg-rose-600', warning: 'bg-amber-500', info: 'bg-slate-900' };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl text-white text-xs sm:text-sm font-semibold ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    function showDialog(title, text) {
+      document.getElementById('modal-dialog-title').textContent = title;
+      document.getElementById('modal-dialog-text').textContent = text;
+      const actions = document.getElementById('modal-dialog-actions');
+      actions.innerHTML = `<button class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold" onclick="document.getElementById('modal-dialog').classList.add('hidden')">Понятно</button>`;
+      document.getElementById('modal-dialog').classList.remove('hidden');
+    }
+
+    function switchTeacherTab(tab) {
+      ['setup', 'live', 'review'].forEach(t => {
+        document.getElementById(`teacher-tab-${t}`).classList.add('hidden');
+        document.getElementById(`btn-teacher-nav-${t}`).className = 'px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      });
+      document.getElementById(`teacher-tab-${tab}`).classList.remove('hidden');
+      document.getElementById(`btn-teacher-nav-${tab}`).className = 'px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white transition';
+    }
+
+    document.getElementById('btn-open-teacher').addEventListener('click', () => {
+      state.role = 'teacher';
+      if (!state.roomCode) state.roomCode = String(Math.floor(100000 + Math.random() * 900000));
+      document.getElementById('teacher-room-code-display').textContent = state.roomCode;
+      document.getElementById('live-room-code').textContent = state.roomCode;
+      const ta = document.getElementById('teacher-json-input');
+      if (!ta.value.trim()) ta.value = JSON.stringify(SAMPLE_QUIZ, null, 2);
+      showScreen('screen-teacher');
+      switchTeacherTab('setup');
+    });
+
+    document.getElementById('btn-teacher-back').addEventListener('click', () => showScreen('screen-landing'));
+    document.getElementById('btn-teacher-nav-setup').addEventListener('click', () => switchTeacherTab('setup'));
+    document.getElementById('btn-teacher-nav-live').addEventListener('click', () => switchTeacherTab('live'));
+    document.getElementById('btn-teacher-nav-review').addEventListener('click', () => { switchTeacherTab('review'); renderTeacherReviewPanel(); });
+    document.getElementById('btn-load-sample-quiz').addEventListener('click', () => {
+      document.getElementById('teacher-json-input').value = JSON.stringify(SAMPLE_QUIZ, null, 2);
+    });
+    document.getElementById('btn-clear-json-input').addEventListener('click', () => {
+      document.getElementById('teacher-json-input').value = '';
+    });
+    document.getElementById('btn-teacher-new-test').addEventListener('click', () => {
+      state.roomCode = String(Math.floor(100000 + Math.random() * 900000));
+      state.studentsMap = {};
+      document.getElementById('teacher-room-code-display').textContent = state.roomCode;
+      document.getElementById('live-room-code').textContent = state.roomCode;
+      document.getElementById('teacher-json-input').value = '';
+      switchTeacherTab('setup');
+      showToast(`Новый код комнаты: ${state.roomCode}`, 'info');
+    });
+
+    document.getElementById('btn-launch-exam').addEventListener('click', async () => {
+      try {
+        const raw = document.getElementById('teacher-json-input').value.trim();
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.questions) || !parsed.questions.length) throw new Error('Нет вопросов');
+        parsed.title = document.getElementById('teacher-quiz-title').value.trim() || parsed.title || 'Тест';
+        parsed.timeLimitMinutes = Number(document.getElementById('teacher-time-limit').value) || 15;
+        parsed.instantFeedback = document.getElementById('teacher-instant-feedback').value === 'true';
+        state.quizData = parsed;
+
+        const roomPayload = {
+          roomCode: state.roomCode,
+          status: 'active',
+          reviewQuestionIndex: -1,
+          quizJson: JSON.stringify(parsed),
+          createdAt: Date.now()
+        };
+        localStorage.setItem(`chemexam_room_${state.roomCode}`, JSON.stringify(roomPayload));
+        if (useCloudDb && db) {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomCode), roomPayload);
+        }
+
+        document.getElementById('live-quiz-title').textContent = parsed.title;
+        subscribeToRoomStudents(state.roomCode);
+        switchTeacherTab('live');
+        showToast(`Комната ${state.roomCode} открыта`, 'success');
+      } catch (e) {
+        showDialog('Ошибка JSON', e.message);
+      }
+    });
+
+    function subscribeToRoomStudents(code) {
+      if (state.unsubStudents) state.unsubStudents();
+      if (useCloudDb && db) {
+        const col = collection(db, 'artifacts', appId, 'public', 'data', `room_${code}_students`);
+        state.unsubStudents = onSnapshot(col, (snap) => {
+          const list = [];
+          snap.forEach(d => list.push(d.data()));
+          renderStudents(list);
+        });
+      }
+    }
+
+    function renderStudents(list) {
+      state.studentsMap = {};
+      list.forEach(s => { state.studentsMap[s.studentId] = s; });
+      document.getElementById('live-students-count').textContent = list.length;
+      document.getElementById('live-total-cheats').textContent = list.reduce((a, b) => a + (b.cheatCount || 0), 0);
+      const tbody = document.getElementById('live-students-tbody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-10 text-center text-slate-400">Ожидание учеников...</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(st => `
+        <tr>
+          <td class="py-3 px-4 font-bold">${escapeHtml(st.name)}</td>
+          <td class="py-3 px-4">${st.finished ? 'Завершил' : 'Решает'}</td>
+          <td class="py-3 px-4 text-xs text-slate-500">Ответов: ${Object.keys(JSON.parse(st.answersJson || '{}')).length}</td>
+          <td class="py-3 px-4 text-center font-bold text-indigo-600">${st.score || 0}</td>
+          <td class="py-3 px-4 text-center font-bold text-rose-600">${st.cheatCount || 0}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderTeacherReviewPanel() {
+      if (!state.quizData) return;
+      const students = Object.values(state.studentsMap).sort((a, b) => (b.score || 0) - (a.score || 0));
+      document.getElementById('review-total-students').textContent = `${students.length} уч.`;
+      document.getElementById('review-leaderboard-list').innerHTML = students.map((s, i) => `
+        <div class="p-3 rounded-xl bg-slate-50 border flex justify-between text-sm">
+          <span>#${i + 1} ${escapeHtml(s.name)}</span>
+          <strong>${s.score || 0} б.</strong>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('btn-join-student').addEventListener('click', async () => {
+      const code = document.getElementById('student-room-input').value.trim();
+      const name = document.getElementById('student-name-input').value.trim();
+      if (!code || !name) return showDialog('Заполните поля', 'Введите код комнаты и имя.');
+
+      let roomData = null;
+      if (useCloudDb && db) {
+        const snap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code));
+        if (snap.exists()) roomData = snap.data();
+      }
+      if (!roomData) {
+        const raw = localStorage.getItem(`chemexam_room_${code}`);
+        if (raw) roomData = JSON.parse(raw);
+      }
+      if (!roomData) return showDialog('Комната не найдена', 'Проверьте код комнаты у учителя.');
+
+      state.role = 'student';
+      state.roomCode = code;
+      state.studentName = name;
+      state.studentId = 'st_' + Math.random().toString(36).slice(2, 9);
+      state.quizData = JSON.parse(roomData.quizJson);
+      state.secondsRemaining = (state.quizData.timeLimitMinutes || 15) * 60;
+
+      document.getElementById('student-header-name').textContent = name;
+      document.getElementById('student-header-room').textContent = code;
+      document.getElementById('student-ready-quiz-title').textContent = state.quizData.title;
+      document.getElementById('student-ready-qcount').textContent = state.quizData.questions.length;
+      document.getElementById('student-ready-time').textContent = state.quizData.timeLimitMinutes || 15;
+      showScreen('screen-student');
+    });
+
+    document.getElementById('btn-student-start-exam').addEventListener('click', () => {
+      state.studentStarted = true;
+      document.getElementById('student-state-ready').classList.add('hidden');
+      document.getElementById('student-state-exam').classList.remove('hidden');
+      renderStudentQuestion();
+    });
+
+    function renderStudentQuestion() {
+      const q = state.quizData.questions[state.currentQIndex];
+      document.getElementById('student-q-progress-text').textContent = `Вопрос ${state.currentQIndex + 1} из ${state.quizData.questions.length}`;
+      document.getElementById('student-question-text').textContent = q.question;
+      const box = document.getElementById('student-options-container');
+      box.innerHTML = q.options.map((opt, idx) => `
+        <button onclick="selectAnswer(${idx})" class="w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 font-semibold text-sm sm:text-base transition">${escapeHtml(opt)}</button>
+      `).join('');
+    }
+
+    window.selectAnswer = async function (idx) {
+      const q = state.quizData.questions[state.currentQIndex];
+      const isCorrect = idx === q.correctIndex;
+      if (isCorrect) state.studentScore += (q.points || 10);
+      state.studentAnswers[state.currentQIndex] = { selectedIndex: idx, isCorrect };
+      document.getElementById('student-score-text').textContent = `Баллы: ${state.studentScore}`;
+
+      if (useCloudDb && db) {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', `room_${state.roomCode}_students`, state.studentId), {
+          studentId: state.studentId,
+          name: state.studentName,
+          score: state.studentScore,
+          cheatCount: state.cheatCount,
+          finished: state.currentQIndex >= state.quizData.questions.length - 1,
+          answersJson: JSON.stringify(state.studentAnswers)
+        });
+      }
+
+      const nextBtn = document.getElementById('btn-student-next-q');
+      nextBtn.classList.remove('hidden');
+      nextBtn.onclick = () => {
+        if (state.currentQIndex < state.quizData.questions.length - 1) {
+          state.currentQIndex++;
+          nextBtn.classList.add('hidden');
+          renderStudentQuestion();
+        } else {
+          state.studentFinished = true;
+          document.getElementById('student-state-exam').classList.add('hidden');
+          document.getElementById('student-state-finished').classList.remove('hidden');
+          document.getElementById('student-final-score').textContent = state.studentScore;
+        }
+      };
+    };
+
+    window.toggleCalculatorModal = () => document.getElementById('calculator-modal').classList.toggle('hidden');
+    window.openReferenceModal = () => document.getElementById('reference-modal').classList.remove('hidden');
+    window.closeReferenceModal = () => document.getElementById('reference-modal').classList.add('hidden');
+    window.switchRefTab = (t) => {
+      ['periodic', 'solubility', 'custom'].forEach(k => document.getElementById(`ref-content-${k}`).classList.add('hidden'));
+      document.getElementById(`ref-content-${t}`).classList.remove('hidden');
+    };
+    let calcExpr = '';
+    window.calcInput = (v) => { calcExpr += v; document.getElementById('calc-display').value = calcExpr; };
+    window.calcFunc = (f) => { calcExpr += f + '('; document.getElementById('calc-display').value = calcExpr; };
+    window.calcBackspace = () => { calcExpr = calcExpr.slice(0, -1); document.getElementById('calc-display').value = calcExpr || '0'; };
+    window.calcClear = () => { calcExpr = ''; document.getElementById('calc-display').value = '0'; };
+    window.calcEvaluate = () => {
+      try {
+        const res = Function(`"use strict"; return (${calcExpr.replace(/\^/g, '**')})`)();
+        calcExpr = String(res);
+        document.getElementById('calc-display').value = calcExpr;
+      } catch {
+        document.getElementById('calc-display').value = 'Ошибка';
+        calcExpr = '';
+      }
+    };
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && state.role === 'student' && state.studentStarted && !state.studentFinished) {
+        state.cheatCount++;
+        document.getElementById('overlay-cheat-count').textContent = state.cheatCount;
+        document.getElementById('student-cheat-overlay').classList.remove('hidden');
+      }
+    });
+    document.getElementById('btn-return-fullscreen').addEventListener('click', () => {
+      document.getElementById('student-cheat-overlay').classList.add('hidden');
+    });
+
+    window.addEventListener('DOMContentLoaded', initFirebase);
+  </script>
+</body>
+</html>
