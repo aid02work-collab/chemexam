@@ -180,6 +180,11 @@
               <input id="input-opt-2" type="text" required placeholder="Вариант C" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:border-indigo-500" />
               <input id="input-opt-3" type="text" required placeholder="Вариант D" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:border-indigo-500" />
             </div>
+            <div>
+              <label for="input-explanation" class="block text-xs font-semibold text-slate-600 mb-1">Решение / объяснение (показывается ученику после ответа)</label>
+              <textarea id="input-explanation" rows="2" placeholder="Например: H₂O состоит из двух атомов водорода и одного атома кислорода."
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm bg-white"></textarea>
+            </div>
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
               <div class="flex items-center gap-2">
                 <label for="select-correct-opt" class="text-xs font-semibold text-slate-600">Правильный ответ:</label>
@@ -205,9 +210,9 @@
         <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
           <h3 class="text-lg font-bold text-slate-900 mb-2">Вставить вопросы кодом (JSON)</h3>
           <p class="text-xs text-slate-500 mb-3">
-            Формат: массив объектов с полями <code>q</code> (вопрос), <code>options</code> (4 варианта), <code>answer</code> (номер правильного ответа от 0 до 3).
+            Формат: массив объектов с полями <code>q</code> (вопрос), <code>options</code> (4 варианта), <code>answer</code> (номер правильного от 0 до 3) и необязательным <code>explanation</code> (решение/объяснение).
           </p>
-          <textarea id="input-import-json" rows="7" placeholder='[{"q": "Формула серной кислоты?", "options": ["HCl", "H2SO4", "HNO3", "NaOH"], "answer": 1}]'
+          <textarea id="input-import-json" rows="7" placeholder='[{"q": "Формула серной кислоты?", "options": ["HCl", "H2SO4", "HNO3", "NaOH"], "answer": 1, "explanation": "Серная кислота — сильная двухосновная кислота с формулой H₂SO₄."}]'
             class="w-full p-3.5 rounded-xl border border-slate-300 font-mono text-xs bg-slate-50 focus:border-indigo-500 outline-none mb-3"></textarea>
           <div class="flex flex-wrap gap-2">
             <button id="btn-apply-json" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition">
@@ -220,19 +225,20 @@
         </div>
 
         <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
-          <h3 class="text-lg font-bold text-slate-900 mb-2">Вставить таблицу (из Excel / Google Таблиц)</h3>
+          <h3 class="text-lg font-bold text-slate-900 mb-2">Вставить или загрузить таблицу (Excel / Google Таблицы / CSV)</h3>
           <p class="text-xs text-slate-500 mb-3">
-            Загрузите файл <code>.csv</code> / <code>.tsv</code> / <code>.txt</code> или скопируйте строки из таблицы. Порядок столбцов (через Tab или «;»):<br/>
-            <strong>Вопрос | Вариант A | Вариант B | Вариант C | Вариант D | Правильный (A/B/C/D или 1–4)</strong>
+            6 или 7 столбцов через <strong>Tab</strong> или <strong>;</strong>: <code>Вопрос ; Вариант A ; Вариант B ; Вариант C ; Вариант D ; Номер/буква ответа ; Объяснение (необязательно)</code>
           </p>
           <div class="mb-3">
-            <input id="input-file-table" type="file" accept=".csv,.tsv,.txt"
-              class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer" />
+            <label for="input-file-table" class="inline-flex items-center gap-2 cursor-pointer bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+              📁 Выбрать файл (.csv / .tsv / .txt)
+            </label>
+            <input id="input-file-table" type="file" accept=".csv,.tsv,.txt" class="hidden" />
           </div>
-          <textarea id="input-import-table" rows="6" placeholder="Какой символ у железа?;Fe;Au;Ag;Cu;A&#10;Формула соли?;H2O;NaCl;O2;CO2;2"
+          <textarea id="input-import-table" rows="5" placeholder="Какой символ у кислорода?;O;H;C;N;A;Кислород обозначается буквой O."
             class="w-full p-3.5 rounded-xl border border-slate-300 font-mono text-xs bg-slate-50 focus:border-indigo-500 outline-none mb-3"></textarea>
           <button id="btn-apply-table" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition">
-            Импортировать таблицу в тест
+            Импортировать таблицу
           </button>
         </div>
       </div>
@@ -240,26 +246,24 @@
 
     <!-- ЭКРАН 3: Вход Ученика -->
     <section id="screen-student-join" class="screen">
-      <button class="btn-back text-sm font-medium text-slate-600 hover:text-slate-900 flex items-center gap-1 mb-6">
+      <button class="btn-back text-sm font-medium text-slate-600 hover:text-slate-900 flex items-center gap-1 mb-5">
         ← На главную
       </button>
-
       <div class="max-w-md mx-auto bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-        <h2 class="text-2xl font-bold text-slate-900 mb-2">Вход в тест</h2>
-        <p class="text-sm text-slate-500 mb-6">Введите своё имя и 6-значный код, который дал учитель.</p>
-
+        <h2 class="text-2xl font-extrabold text-slate-900 mb-1">Вход в тест</h2>
+        <p class="text-sm text-slate-500 mb-5">Введите своё имя и 6-значный код от учителя.</p>
         <form id="form-student-join" class="space-y-4">
           <div>
-            <label for="input-student-name" class="block text-sm font-semibold text-slate-700 mb-1">Ваше имя и фамилия</label>
-            <input id="input-student-name" type="text" required placeholder="Например: Айдана С."
-              class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-base" />
+            <label for="input-student-name" class="block text-xs font-semibold text-slate-600 mb-1">Имя и фамилия</label>
+            <input id="input-student-name" type="text" required placeholder="Например: Алия Серикова"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm" />
           </div>
           <div>
-            <label for="input-room-code" class="block text-sm font-semibold text-slate-700 mb-1">Код комнаты (6 цифр)</label>
-            <input id="input-room-code" type="text" inputmode="numeric" maxlength="6" required placeholder="123456"
-              class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-base tracking-widest font-bold text-center" />
+            <label for="input-room-code" class="block text-xs font-semibold text-slate-600 mb-1">Код комнаты</label>
+            <input id="input-room-code" type="text" required maxlength="6" placeholder="123456"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm tracking-widest font-bold" />
           </div>
-          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-sm transition">
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl transition">
             Начать тест
           </button>
         </form>
@@ -268,47 +272,55 @@
 
     <!-- ЭКРАН 4: Прохождение теста -->
     <section id="screen-quiz" class="screen">
-      <div class="max-w-2xl mx-auto">
-        <div class="flex items-center justify-between mb-4">
-          <div class="text-sm font-semibold text-slate-600">
-            Вопрос <span id="quiz-progress-text">1 / 5</span>
+      <div class="max-w-2xl mx-auto space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm">
+          <div class="text-sm font-semibold text-slate-700">
+            Вопрос <span id="quiz-progress-text" class="text-indigo-600 font-bold">1 / 5</span>
           </div>
           <div class="flex items-center gap-2">
-            <span id="quiz-violations-badge" class="hidden text-xs font-bold text-rose-700 bg-rose-100 px-2.5 py-1 rounded-full">
+            <span id="quiz-violations-badge" class="hidden text-xs font-semibold bg-rose-100 text-rose-700 px-2.5 py-1 rounded-full">
               ⚠️ Выходов: 0
             </span>
-            <div class="text-sm font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">
+            <span class="text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">
               ⏱ <span id="quiz-timer">05:00</span>
-            </div>
+            </span>
           </div>
         </div>
 
-        <!-- Предупреждение мини-прокторинга -->
-        <div id="proctor-warning" class="hidden mb-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-semibold flex items-center gap-2">
-          <span>⚠️</span>
-          <span>Зафиксирован переход на другую вкладку или приложение! Это отобразится у учителя.</span>
+        <div id="proctor-warning" class="hidden bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold px-4 py-3 rounded-xl">
+          ⚠️ Внимание! Зафиксирован переход на другую вкладку или окно. Не покидайте страницу теста — учитель видит количество выходов.
         </div>
 
-        <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden mb-6">
-          <div id="quiz-progress-bar" class="bg-indigo-600 h-full transition-all duration-300" style="width: 20%;"></div>
+        <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+          <div id="quiz-progress-bar" class="bg-indigo-600 h-full transition-all" style="width: 20%"></div>
         </div>
 
-        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
           <h2 id="quiz-question-text" class="text-lg sm:text-xl font-bold text-slate-900 mb-5"></h2>
           <div id="quiz-options" class="space-y-3"></div>
+          <!-- Мгновенная обратная связь и решение -->
+          <div id="quiz-feedback" class="hidden mt-5 p-4 rounded-xl border text-sm space-y-2">
+            <div id="quiz-feedback-title" class="font-bold"></div>
+            <div id="quiz-feedback-correct" class="text-xs font-semibold hidden"></div>
+            <div id="quiz-feedback-explanation" class="text-xs text-slate-700 leading-relaxed hidden"></div>
+            <button id="btn-next-question" type="button" class="mt-2 w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-xl transition">
+              Далее →
+            </button>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- ЭКРАН 5: Результат Ученика -->
     <section id="screen-result" class="screen">
-      <div class="max-w-md mx-auto bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 text-center shadow-sm">
+      <div class="max-w-2xl mx-auto bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 text-center shadow-sm">
         <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mx-auto mb-4">
           🎉
         </div>
         <h2 class="text-2xl font-extrabold text-slate-900 mb-2">Тест завершён!</h2>
         <p id="result-student-name" class="text-sm text-slate-500 mb-4"></p>
         <div class="text-4xl font-extrabold text-indigo-600 mb-6" id="result-score-text">0 / 0</div>
+        <div id="result-analysis-list" class="text-left space-y-3 mb-6"></div>
         <button id="btn-result-home" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3 rounded-xl transition">
           Вернуться на главную
         </button>
@@ -320,11 +332,11 @@
   <script>
     // Встроенный банк вопросов по химии
     const DEFAULT_QUESTIONS = [
-      { q: "Какая химическая формула у воды?", options: ["CO₂", "H₂O", "NaCl", "O₂"], answer: 1 },
-      { q: "Какой элемент обозначается символом Na?", options: ["Азот", "Неон", "Натрий", "Никель"], answer: 2 },
-      { q: "Какой газ составляет около 78% воздуха?", options: ["Кислород", "Углекислый газ", "Азот", "Водород"], answer: 2 },
-      { q: "Какое значение pH имеет нейтральная среда?", options: ["0", "5", "7", "14"], answer: 2 },
-      { q: "Какая частица имеет отрицательный заряд?", options: ["Протон", "Нейтрон", "Электрон", "Ядро"], answer: 2 }
+      { q: "Какая химическая формула у воды?", options: ["CO₂", "H₂O", "NaCl", "O₂"], answer: 1, explanation: "Молекула воды состоит из двух атомов водорода (H) и одного атома кислорода (O) — H₂O." },
+      { q: "Какой элемент обозначается символом Na?", options: ["Азот", "Неон", "Натрий", "Никель"], answer: 2, explanation: "Na — латинское название Natrium, то есть химический элемент натрий." },
+      { q: "Какой газ составляет около 78% воздуха?", options: ["Кислород", "Углекислый газ", "Азот", "Водород"], answer: 2, explanation: "Воздух состоит примерно на 78% из азота (N₂) и на 21% из кислорода (O₂)." },
+      { q: "Какое значение pH имеет нейтральная среда?", options: ["0", "5", "7", "14"], answer: 2, explanation: "Шкала pH идёт от 0 до 14: меньше 7 — кислая, равно 7 — нейтральная, больше 7 — щелочная." },
+      { q: "Какая частица имеет отрицательный заряд?", options: ["Протон", "Нейтрон", "Электрон", "Ядро"], answer: 2, explanation: "Электрон имеет отрицательный заряд (−1), протон — положительный (+1), нейтрон — нейтрален." }
     ];
 
     function loadQuestions() {
@@ -463,42 +475,89 @@
       if (statAvgPct) statAvgPct.textContent = `${avgPct}%`;
 
       if (list) {
-        list.innerHTML = results.map(r => {
+        list.innerHTML = results.map((r, rIdx) => {
           const violations = Number(r.violations) || 0;
           const vBadge = violations > 0
             ? `<span class="text-xs font-semibold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">⚠️ Выходов: ${violations}</span>`
             : `<span class="text-xs font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">Без нарушений</span>`;
-          return `
-            <div class="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-              <div>
-                <div class="font-semibold text-slate-900 text-sm">${r.name || "Без имени"}</div>
-                <div class="text-xs text-slate-500">${r.time || ""}</div>
+
+          const ansArr = Array.isArray(r.answers) ? r.answers : [];
+          const mistakesHtml = QUESTIONS.map((item, qIdx) => {
+            const chosen = ansArr[qIdx];
+            const isCorrect = chosen === item.answer;
+            if (isCorrect) return "";
+            const chosenText = (typeof chosen === "number" && item.options[chosen] !== undefined)
+              ? item.options[chosen]
+              : "Нет ответа";
+            const rightText = item.options[item.answer] || "";
+            return `
+              <div class="p-2.5 rounded-lg bg-rose-50 border border-rose-100 text-xs space-y-1">
+                <div class="font-semibold text-slate-900">${qIdx + 1}. ${item.q}</div>
+                <div class="text-rose-700">Ответ ученика: <span class="font-semibold">${chosenText}</span></div>
+                <div class="text-emerald-700">Правильный: <span class="font-semibold">${rightText}</span></div>
               </div>
-              <div class="flex items-center gap-2">
-                ${vBadge}
-                <span class="text-sm font-extrabold text-indigo-600">${r.score} / ${r.total}</span>
+            `;
+          }).filter(Boolean).join("");
+
+          const detailsBody = ansArr.length === 0
+            ? `<div class="text-xs text-slate-500">Детали ответов не сохранились.</div>`
+            : (mistakesHtml || `<div class="text-xs font-semibold text-emerald-700">Все ответы правильные! 🎉</div>`);
+
+          return `
+            <div class="rounded-xl bg-slate-50 border border-slate-100 overflow-hidden">
+              <div class="flex flex-wrap items-center justify-between gap-2 p-3.5">
+                <div>
+                  <div class="font-semibold text-slate-900 text-sm">${r.name || "Без имени"}</div>
+                  <div class="text-xs text-slate-500">${r.time || ""}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  ${vBadge}
+                  <span class="text-sm font-extrabold text-indigo-600">${r.score} / ${r.total}</span>
+                  <button type="button" data-toggle-detail="${rIdx}" class="btn-toggle-detail text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg transition">
+                    Ошибки ▾
+                  </button>
+                </div>
+              </div>
+              <div id="student-detail-${rIdx}" class="hidden px-3.5 pb-3.5 pt-1 border-t border-slate-200/70 space-y-2 bg-white/60">
+                ${detailsBody}
               </div>
             </div>
           `;
         }).join("");
+
+        list.querySelectorAll(".btn-toggle-detail").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = btn.getAttribute("data-toggle-detail");
+            const panel = document.getElementById(`student-detail-${idx}`);
+            if (!panel) return;
+            const isHidden = panel.classList.contains("hidden");
+            panel.classList.toggle("hidden", !isHidden);
+            btn.textContent = isHidden ? "Скрыть ▴" : "Ошибки ▾";
+          });
+        });
       }
 
+      // Анализ по каждому вопросу для учителя
       if (analysisEl) {
         analysisEl.innerHTML = QUESTIONS.map((item, qIdx) => {
           let rightCount = 0;
           results.forEach(r => {
-            if (Array.isArray(r.answers) && r.answers[qIdx] === item.answer) rightCount += 1;
+            if (Array.isArray(r.answers) && r.answers[qIdx] === item.answer) {
+              rightCount += 1;
+            }
           });
           const pct = Math.round((rightCount / results.length) * 100);
+          const barColor = pct >= 70 ? "bg-emerald-500" : (pct >= 40 ? "bg-amber-500" : "bg-rose-500");
           return `
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
-              <div class="flex items-center justify-between gap-2 mb-1.5">
-                <span class="font-semibold text-slate-800">${qIdx + 1}. ${item.q}</span>
-                <span class="text-xs font-bold ${pct >= 70 ? "text-emerald-600" : pct >= 40 ? "text-amber-600" : "text-rose-600"}">${pct}% (${rightCount}/${results.length})</span>
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="font-semibold text-slate-900 text-sm">${qIdx + 1}. ${item.q}</div>
+                <span class="text-xs font-bold shrink-0 text-slate-700">${rightCount}/${results.length} (${pct}%)</span>
               </div>
-              <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                <div class="h-full ${pct >= 70 ? "bg-emerald-500" : pct >= 40 ? "bg-amber-500" : "bg-rose-500"}" style="width: ${pct}%;"></div>
+              <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                <div class="${barColor} h-full" style="width: ${pct}%"></div>
               </div>
+              ${item.explanation ? `<div class="text-xs text-slate-500">💡 ${item.explanation}</div>` : ""}
             </div>
           `;
         }).join("");
@@ -509,7 +568,8 @@
       if (!state.roomCode) {
         state.roomCode = generateRoomCode();
       }
-      document.getElementById("teacher-room-code").textContent = state.roomCode;
+      const codeEl = document.getElementById("teacher-room-code");
+      if (codeEl) codeEl.textContent = state.roomCode;
       if (typeof window.__saveCloudRoomConfig === "function") {
         window.__saveCloudRoomConfig(state.roomCode, {
           questions: QUESTIONS,
@@ -596,6 +656,9 @@
       document.getElementById("quiz-progress-bar").style.width = `${pct}%`;
       document.getElementById("quiz-question-text").textContent = qObj.q;
 
+      const fb = document.getElementById("quiz-feedback");
+      if (fb) fb.classList.add("hidden");
+
       const optionsBox = document.getElementById("quiz-options");
       optionsBox.innerHTML = "";
       qObj.options.forEach((opt, idx) => {
@@ -610,15 +673,68 @@
 
     function handleAnswer(selectedIdx) {
       const qObj = QUESTIONS[state.currentQuestion];
+      if (state.answers.length > state.currentQuestion) return;
+
       state.answers.push(selectedIdx);
-      if (selectedIdx === qObj.answer) {
+      const isCorrect = selectedIdx === qObj.answer;
+      if (isCorrect) {
         state.score += 1;
       }
-      state.currentQuestion += 1;
-      if (state.currentQuestion < QUESTIONS.length) {
-        renderQuestion();
+
+      // Подсвечиваем варианты ответа
+      const buttons = document.querySelectorAll("#quiz-options button");
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.classList.remove("hover:border-indigo-500", "hover:bg-indigo-50");
+        if (idx === qObj.answer) {
+          btn.classList.add("bg-emerald-50", "border-emerald-500", "text-emerald-900", "font-semibold");
+        } else if (idx === selectedIdx && !isCorrect) {
+          btn.classList.add("bg-rose-50", "border-rose-500", "text-rose-900");
+        } else {
+          btn.classList.add("opacity-60");
+        }
+      });
+
+      // Показываем мгновенную обратную связь и решение
+      const fb = document.getElementById("quiz-feedback");
+      const fbTitle = document.getElementById("quiz-feedback-title");
+      const fbCorrect = document.getElementById("quiz-feedback-correct");
+      const fbExp = document.getElementById("quiz-feedback-explanation");
+      const nextBtn = document.getElementById("btn-next-question");
+
+      if (fb && fbTitle && fbCorrect && fbExp && nextBtn) {
+        fb.className = isCorrect
+          ? "mt-5 p-4 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-900 text-sm space-y-2"
+          : "mt-5 p-4 rounded-xl border bg-rose-50 border-rose-200 text-rose-900 text-sm space-y-2";
+        fbTitle.textContent = isCorrect ? "✅ Правильно!" : "❌ Неправильно";
+        if (!isCorrect) {
+          fbCorrect.textContent = `Правильный ответ: ${qObj.options[qObj.answer] || ""}`;
+          fbCorrect.classList.remove("hidden");
+        } else {
+          fbCorrect.classList.add("hidden");
+        }
+        if (qObj.explanation) {
+          fbExp.textContent = `💡 Решение: ${qObj.explanation}`;
+          fbExp.classList.remove("hidden");
+        } else {
+          fbExp.classList.add("hidden");
+        }
+        nextBtn.textContent = (state.currentQuestion + 1 < QUESTIONS.length) ? "Далее →" : "Завершить и посмотреть анализ";
+        nextBtn.onclick = () => {
+          state.currentQuestion += 1;
+          if (state.currentQuestion < QUESTIONS.length) {
+            renderQuestion();
+          } else {
+            finishQuiz();
+          }
+        };
       } else {
-        finishQuiz();
+        state.currentQuestion += 1;
+        if (state.currentQuestion < QUESTIONS.length) {
+          renderQuestion();
+        } else {
+          finishQuiz();
+        }
       }
     }
 
@@ -626,6 +742,27 @@
       stopTimer();
       document.getElementById("result-student-name").textContent = `${state.studentName} • Комната ${state.roomCode}`;
       document.getElementById("result-score-text").textContent = `${state.score} / ${QUESTIONS.length}`;
+
+      // Итоговый разбор ошибок для ученика
+      const analysisList = document.getElementById("result-analysis-list");
+      if (analysisList) {
+        analysisList.innerHTML = QUESTIONS.map((item, qIdx) => {
+          const chosen = state.answers[qIdx];
+          const isCorrect = chosen === item.answer;
+          const chosenText = (typeof chosen === "number" && item.options[chosen] !== undefined)
+            ? item.options[chosen]
+            : "Нет ответа";
+          const rightText = item.options[item.answer] || "";
+          return `
+            <div class="p-3.5 rounded-xl border ${isCorrect ? "bg-emerald-50/70 border-emerald-200" : "bg-rose-50/70 border-rose-200"} text-sm space-y-1">
+              <div class="font-semibold text-slate-900">${isCorrect ? "✅" : "❌"} ${qIdx + 1}. ${item.q}</div>
+              <div class="text-xs ${isCorrect ? "text-emerald-800" : "text-rose-800"}">Ваш ответ: <span class="font-semibold">${chosenText}</span></div>
+              ${!isCorrect ? `<div class="text-xs text-emerald-800">Правильный ответ: <span class="font-semibold">${rightText}</span></div>` : ""}
+              ${item.explanation ? `<div class="text-xs text-slate-600 pt-1">💡 ${item.explanation}</div>` : ""}
+            </div>
+          `;
+        }).join("");
+      }
 
       if (!state.localResults[state.roomCode]) {
         state.localResults[state.roomCode] = [];
@@ -827,11 +964,13 @@
           document.getElementById("input-opt-3").value.trim()
         ];
         const answer = Number(document.getElementById("select-correct-opt").value);
+        const explanationEl = document.getElementById("input-explanation");
+        const explanation = explanationEl ? explanationEl.value.trim() : "";
         if (!q || options.some(o => !o)) {
           showToast("Заполните вопрос и все 4 варианта ответа");
           return;
         }
-        QUESTIONS.push({ q, options, answer });
+        QUESTIONS.push({ q, options, answer, explanation });
         saveQuestions();
         renderTeacherQuestions();
         renderTeacherResults();
@@ -866,7 +1005,10 @@
               : (typeof item.correct === "number" ? item.correct
               : (typeof item.correctIndex === "number" ? item.correctIndex : -1));
             if (typeof q === "string" && Array.isArray(options) && options.length >= 2 && ans >= 0 && ans < options.length) {
-              valid.push({ q: q.trim(), options: options.map(String), answer: ans });
+              const explanation = typeof (item.explanation || item.solution || item.comment) === "string"
+                ? (item.explanation || item.solution || item.comment).trim()
+                : "";
+              valid.push({ q: q.trim(), options: options.map(String), answer: ans, explanation });
             }
           });
           if (valid.length === 0) throw new Error("invalid items");
@@ -912,8 +1054,9 @@
             const options = [cols[1].trim(), cols[2].trim(), cols[3].trim(), cols[4].trim()];
             const ansKey = cols[5].trim().toLowerCase();
             const answer = ansKey in mapLetter ? mapLetter[ansKey] : 0;
+            const explanation = cols[6] ? cols[6].trim() : "";
             if (q && options.every(Boolean)) {
-              parsed.push({ q, options, answer });
+              parsed.push({ q, options, answer, explanation });
             }
           }
         });
